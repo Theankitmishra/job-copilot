@@ -1,0 +1,10 @@
+# Personal config, secrets, local DB & local dashboard (never pushed to GitHub)
+.env
+profile_config.json
+jobs_db.json
+dashboard.html
+packets/
+__pycache__/
+*.pyc
+.vercel/
+.DS_Store
