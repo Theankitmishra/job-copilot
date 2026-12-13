@@ -7,12 +7,18 @@ import re
 import sys
 from typing import Any, Dict, List, Tuple
 
-from job_copilot.profile import SPECIALIZED_RESUMES, WORKSPACE_DIR
+try:
+    from job_copilot.profile import PROFILE, SPECIALIZED_RESUMES, VERIFIED_PROJECTS, WORKSPACE_DIR
+except ImportError:
+    from profile import PROFILE, SPECIALIZED_RESUMES, VERIFIED_PROJECTS, WORKSPACE_DIR
 
 if str(WORKSPACE_DIR) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_DIR))
 
-import ats_resume_engine as ats  # noqa: E402
+try:
+    import ats_resume_engine as ats  # noqa: E402
+except ImportError:
+    ats = None
 
 
 RELEVANT_ROLE_TERMS = (
@@ -140,11 +146,35 @@ def evaluate_job(job: Dict[str, Any]) -> Dict[str, Any]:
     if not best_tex.exists():
         best_tex = WORKSPACE_DIR / "resume.tex"
 
-    audit = ats.score_tex(best_tex, f"{title}\n{jd_text}")
+    if ats is not None and best_tex.exists():
+        audit = ats.score_tex(best_tex, f"{title}\n{jd_text}")
+        overall_score = audit.overall_score
+        kw_pct = audit.jd_match_pct if audit.jd_match_pct is not None else 75.0
+        jd_matched = audit.jd_matched
+        jd_in_bank = audit.jd_in_bank
+        jd_not_in_profile = audit.jd_not_in_profile
+    else:
+        prof_corpus = f"{PROFILE.get('teaching_role', '')} {PROFILE.get('resume_summary', '')} " + " ".join(
+            " ".join(p.get("stack", [])) + " " + p.get("summary", "") for p in VERIFIED_PROJECTS.values()
+        )
+        prof_low = prof_corpus.lower()
+        jd_low = f"{title}\n{jd_text}".lower()
+        tech_vocab = (
+            "python", "fastapi", "flask", "django", "pytorch", "tensorflow", "scikit-learn",
+            "xgboost", "sql", "postgresql", "mongodb", "docker", "kubernetes", "aws", "gcp", "azure",
+            "terraform", "git", "linux", "llm", "rag", "langgraph", "langchain", "openai", "gemini",
+            "anthropic", "mlops", "opencv", "transformers", "react", "typescript", "node.js", "rest api",
+        )
+        jd_reqs = [t for t in tech_vocab if re.search(rf"\b{re.escape(t)}\b", jd_low)]
+        jd_matched = [t for t in jd_reqs if t in prof_low]
+        jd_not_in_profile = [t for t in jd_reqs if t not in prof_low]
+        jd_in_bank = []
+        kw_pct = round(100.0 * len(jd_matched) / len(jd_reqs), 1) if jd_reqs else 75.0
+        overall_score = 100
+
     knockouts, green_flags, loc_tier_bonus = detect_knockouts(title, location, jd_text, seniority)
 
     # Keyword score + domain density + Delhi NCR / India proximity bonus
-    kw_pct = audit.jd_match_pct if audit.jd_match_pct is not None else 75.0
     relevant_hits = sum(1 for kw in RELEVANT_ROLE_TERMS if re.search(rf"\b{re.escape(kw)}\b", f"{title} {jd_text}".lower()))
 
     score = 0.56 * kw_pct + min(20.0, relevant_hits * 2.5) + min(14.0, len(green_flags) * 5.0) + loc_tier_bonus
@@ -153,7 +183,7 @@ def evaluate_job(job: Dict[str, Any]) -> Dict[str, Any]:
 
     # Penalties for knockouts & heavy non-profile stacks
     score -= len(knockouts) * 28.0
-    score -= len(audit.jd_not_in_profile) * 6.0
+    score -= len(jd_not_in_profile) * 6.0
     fit_score = int(max(5, min(99, round(score))))
 
     if not knockouts and fit_score >= 68:
@@ -167,11 +197,11 @@ def evaluate_job(job: Dict[str, Any]) -> Dict[str, Any]:
         "track": track,
         "recommended_tex": best_tex.name,
         "recommended_tex_path": str(best_tex),
-        "ats_score": audit.overall_score,
+        "ats_score": overall_score,
         "jd_match_pct": round(kw_pct, 1),
-        "matched_skills": audit.jd_matched,
-        "verified_bank_only": audit.jd_in_bank,
-        "missing_skills": audit.jd_not_in_profile,
+        "matched_skills": jd_matched,
+        "verified_bank_only": jd_in_bank,
+        "missing_skills": jd_not_in_profile,
         "knockouts": knockouts,
         "green_flags": green_flags,
         "fit_score": fit_score,

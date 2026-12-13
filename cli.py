@@ -7,16 +7,28 @@ import pathlib
 import sys
 from typing import List, Optional
 
-from job_copilot.dashboard import render_dashboard
-from job_copilot.drafter import generate_application_packet
-from job_copilot.pdf_verifier import verify_compiled_pdf
-from job_copilot.scraper import (
-    load_jobs_db,
-    save_jobs_db,
-    scrape_all_sources,
-    upsert_evaluated_job,
-)
-from job_copilot.url_fetcher import fetch_public_job_page
+try:
+    from job_copilot.dashboard import render_dashboard
+    from job_copilot.drafter import generate_application_packet
+    from job_copilot.pdf_verifier import verify_compiled_pdf
+    from job_copilot.scraper import (
+        load_jobs_db,
+        save_jobs_db,
+        scrape_all_sources,
+        upsert_evaluated_job,
+    )
+    from job_copilot.url_fetcher import fetch_public_job_page
+except ImportError:  # Standalone GitHub clone execution (`python3 -m cli ...`)
+    from dashboard import render_dashboard
+    from drafter import generate_application_packet
+    from pdf_verifier import verify_compiled_pdf
+    from scraper import (
+        load_jobs_db,
+        save_jobs_db,
+        scrape_all_sources,
+        upsert_evaluated_job,
+    )
+    from url_fetcher import fetch_public_job_page
 
 
 def cmd_scrape(limit: int, prepare_top: int) -> int:

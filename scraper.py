@@ -11,8 +11,12 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from job_copilot.evaluator import evaluate_job
-from job_copilot.guard import sanitize_posting
+try:
+    from job_copilot.evaluator import evaluate_job
+    from job_copilot.guard import sanitize_posting
+except ImportError:
+    from evaluator import evaluate_job
+    from guard import sanitize_posting
 
 COPILOT_DIR = pathlib.Path(__file__).resolve().parent
 JOBS_DB_PATH = COPILOT_DIR / "jobs_db.json"

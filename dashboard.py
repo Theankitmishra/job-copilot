@@ -7,8 +7,12 @@ import pathlib
 import shutil
 from typing import Any, Dict, List
 
-from job_copilot.drafter import build_cover_letter_text, build_short_pitch
-from job_copilot.profile import DEFAULT_PROFILE, PROFILE
+try:
+    from job_copilot.drafter import build_cover_letter_text, build_short_pitch
+    from job_copilot.profile import DEFAULT_PROFILE, PROFILE
+except ImportError:
+    from drafter import build_cover_letter_text, build_short_pitch
+    from profile import DEFAULT_PROFILE, PROFILE
 
 COPILOT_DIR = pathlib.Path(__file__).resolve().parent
 DASHBOARD_PATH = COPILOT_DIR / "dashboard.html"

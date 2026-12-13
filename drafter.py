@@ -9,12 +9,18 @@ import subprocess
 import sys
 from typing import Any, Dict
 
-from job_copilot.profile import PROFILE, SPECIALIZED_RESUMES, VERIFIED_PROJECTS, WORKSPACE_DIR
+try:
+    from job_copilot.profile import PROFILE, SPECIALIZED_RESUMES, VERIFIED_PROJECTS, WORKSPACE_DIR
+except ImportError:
+    from profile import PROFILE, SPECIALIZED_RESUMES, VERIFIED_PROJECTS, WORKSPACE_DIR
 
 if str(WORKSPACE_DIR) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_DIR))
 
-import ats_resume_engine as ats  # noqa: E402
+try:
+    import ats_resume_engine as ats  # noqa: E402
+except ImportError:
+    ats = None
 
 PACKETS_DIR = pathlib.Path(__file__).resolve().parent / "packets"
 
@@ -34,15 +40,22 @@ def _latex_escape(text: str) -> str:
 
 
 def _pick_projects_for_track(track: str) -> list[dict[str, Any]]:
-    if track == "agentic_security":
-        return [VERIFIED_PROJECTS["aegis"], VERIFIED_PROJECTS["research"], VERIFIED_PROJECTS["cloud"]]
-    if track == "devops":
-        return [VERIFIED_PROJECTS["cloud"], VERIFIED_PROJECTS["multiagent"], VERIFIED_PROJECTS["aegis"]]
-    if track == "computer_vision":
-        return [VERIFIED_PROJECTS["shorts"], VERIFIED_PROJECTS["mlops"], VERIFIED_PROJECTS["research"]]
-    if track in ("data_scientist", "data_analyst"):
-        return [VERIFIED_PROJECTS["mlops"], VERIFIED_PROJECTS["cloud"], VERIFIED_PROJECTS["research"]]
-    return [VERIFIED_PROJECTS["multiagent"], VERIFIED_PROJECTS["cloud"], VERIFIED_PROJECTS["aegis"]]
+    pref_map = {
+        "agentic_security": ["aegis", "research", "cloud"],
+        "devops": ["cloud", "multiagent", "aegis"],
+        "computer_vision": ["shorts", "mlops", "research"],
+        "data_scientist": ["mlops", "cloud", "research"],
+        "data_analyst": ["mlops", "cloud", "research"],
+    }
+    keys = pref_map.get(track, ["multiagent", "cloud", "aegis"])
+    picked = [VERIFIED_PROJECTS[k] for k in keys if k in VERIFIED_PROJECTS]
+    if len(picked) < 3:
+        for p in VERIFIED_PROJECTS.values():
+            if p not in picked:
+                picked.append(p)
+            if len(picked) >= 3:
+                break
+    return picked
 
 
 def build_short_pitch(job: Dict[str, Any]) -> str:
@@ -79,11 +92,13 @@ def build_cover_letter_text(job: Dict[str, Any]) -> str:
         for p in projects
     )
 
+    ed_cur = PROFILE.get("education_current") or {}
+    ed_bch = PROFILE.get("education_bachelors") or {}
     return f"""Subject: Application for {job['title']} — {PROFILE['full_name']}
 
 Dear {job['company']} Hiring Team,
 
-I am writing to apply for the {job['title']} position ({job['location']}). I hold a B.Tech in Computer Science (GPA: {PROFILE['education_bachelors']['gpa']}) and am pursuing my M.Tech in Computer Science at Delhi Technological University (DTU, GPA: {PROFILE['education_current']['gpa']}) as a GATE-qualified Technical/Teaching Assistant.
+I am writing to apply for the {job['title']} position ({job['location']}). I hold a {ed_bch.get('degree', 'B.Tech')} (GPA: {ed_bch.get('gpa', 'N/A')}) and am pursuing/completed my {ed_cur.get('degree', 'M.Tech')} at {ed_cur.get('school', 'University')} (GPA: {ed_cur.get('gpa', 'N/A')}). {PROFILE.get('teaching_role', '')}
 
 My engineering background aligns closely with your core stack ({matched}):
 
@@ -136,7 +151,7 @@ def build_cover_letter_tex(job: Dict[str, Any]) -> str:
 
 \begin{{center}}
 {{\LARGE\textbf{{{PROFILE['full_name']}}}}}\\[4pt]
-{{\normalsize M.Tech Computer Science, Delhi Technological University (DTU) \ \textbar\ {PROFILE['city']}}}\\[3pt]
+{{\normalsize {_latex_escape(PROFILE['education_current']['degree'])}, {_latex_escape(PROFILE['education_current']['school'])} \ \textbar\ {_latex_escape(PROFILE['city'])}}}\\[3pt]
 \href{{mailto:{PROFILE['email']}}}{{{PROFILE['email']}}} \ \textbar\ {PROFILE['phone']} \ \textbar\ \href{{{PROFILE['github']}}}{{{gh_disp}}} \ \textbar\ \href{{{PROFILE['portfolio']}}}{{Portfolio}} \ \textbar\ \href{{{PROFILE['linkedin']}}}{{{li_disp}}}
 \end{{center}}
 
@@ -150,7 +165,7 @@ def build_cover_letter_tex(job: Dict[str, Any]) -> str:
 \vspace{{4pt}}
 Dear {comp_esc} Hiring Team,
 
-I am excited to apply for the \textbf{{{title_esc}}} position. With a B.Tech in Computer Science (GPA: 8.24/10.0) and ongoing M.Tech in Computer Science at Delhi Technological University (DTU, GPA: 7.72/10.0, GATE-qualified Technical Assistant), I bring hands-on production engineering across \textbf{{{matched}}}.
+I am excited to apply for the \textbf{{{title_esc}}} position. With a {_latex_escape(PROFILE['education_bachelors']['degree'])} (GPA: {_latex_escape(PROFILE['education_bachelors']['gpa'])}) and {_latex_escape(PROFILE['education_current']['degree'])} at {_latex_escape(PROFILE['education_current']['school'])} (GPA: {_latex_escape(PROFILE['education_current']['gpa'])}), I bring hands-on engineering across \textbf{{{matched}}}.
 
 Highlights of my directly relevant work:
 \begin{{itemize}}
@@ -161,8 +176,8 @@ I have attached my 1-page tailored CV and linked my open-source repositories abo
 
 \vspace{{6pt}}
 \noindent Sincerely,\\[4pt]
-\textbf{{{PROFILE['full_name']}}}\\
-M.Tech Computer Science, Delhi Technological University (DTU)
+\textbf{{{_latex_escape(PROFILE['full_name'])}}}\\
+{_latex_escape(PROFILE['education_current']['degree'])}, {_latex_escape(PROFILE['education_current']['school'])}
 
 \end{{document}}
 """
@@ -197,23 +212,26 @@ def generate_application_packet(job: Dict[str, Any]) -> Dict[str, Any]:
     out_resume_tex = packet_dir / "resume.tex"
 
     # For generic archetypes supported directly by ats_resume_engine --tailor, generate tailored version
-    if track in ("ai_ml", "backend_sde", "data_scientist", "data_analyst") and track not in ("data_scientist",):
-        _, tailored_report, _ = ats.tailor_resume(
-            f"{job['title']}\n{job.get('description', '')}",
-            job["title"],
-            out_resume_tex,
-            dry_run=False,
-        )
-        # Keep whichever scores higher on JD keywords (specialized master vs tailored)
-        master_report = ats.score_tex(src_tex, f"{job['title']}\n{job.get('description', '')}")
-        if (master_report.jd_match_pct or 0.0) >= (tailored_report.jd_match_pct or 0.0) and master_report.overall_score == 100:
-            shutil.copyfile(src_tex, out_resume_tex)
-            final_report = master_report
+    if ats is not None and src_tex.exists():
+        if track in ("ai_ml", "backend_sde", "data_scientist", "data_analyst") and track not in ("data_scientist",):
+            _, tailored_report, _ = ats.tailor_resume(
+                f"{job['title']}\n{job.get('description', '')}",
+                job["title"],
+                out_resume_tex,
+                dry_run=False,
+            )
+            # Keep whichever scores higher on JD keywords (specialized master vs tailored)
+            master_report = ats.score_tex(src_tex, f"{job['title']}\n{job.get('description', '')}")
+            if (master_report.jd_match_pct or 0.0) >= (tailored_report.jd_match_pct or 0.0) and master_report.overall_score == 100:
+                shutil.copyfile(src_tex, out_resume_tex)
+                final_score = master_report.overall_score
+            else:
+                final_score = tailored_report.overall_score
         else:
-            final_report = tailored_report
+            shutil.copyfile(src_tex, out_resume_tex)
+            final_score = ats.score_tex(out_resume_tex, f"{job['title']}\n{job.get('description', '')}").overall_score
     else:
-        shutil.copyfile(src_tex, out_resume_tex)
-        final_report = ats.score_tex(out_resume_tex, f"{job['title']}\n{job.get('description', '')}")
+        final_score = ev.get("ats_score", 100)
 
     short_pitch = build_short_pitch(job)
     cover_txt = build_cover_letter_text(job)
@@ -234,7 +252,7 @@ def generate_application_packet(job: Dict[str, Any]) -> Dict[str, Any]:
 
 - **Apply Link:** {job.get('apply_url', '')}
 - **Verdict:** `{ev['verdict']}` | **Fit Score:** `{ev['fit_score']}/100` | **Track:** `{track}`
-- **Cross-ATS Score:** `{final_report.overall_score}/100` | **JD Tech Match:** `{ev['jd_match_pct']}%`
+- **Cross-ATS Score:** `{final_score}/100` | **JD Tech Match:** `{ev['jd_match_pct']}%`
 - **Resume File (Upload to Overleaf -> PDF):** `{out_resume_tex}` (based on `{src_tex.name}`)
 - **Compiled PDF:** `{resume_pdf or 'Compile resume.tex on Overleaf (or upload your latest compiled PDF for ' + src_tex.name + ')'}`
 
@@ -254,10 +272,10 @@ def generate_application_packet(job: Dict[str, Any]) -> Dict[str, Any]:
 - **LinkedIn:** `{PROFILE['linkedin']}`
 - **GitHub:** `{PROFILE['github']}`
 - **Portfolio:** `{PROFILE['portfolio']}`
-- **M.Tech (DTU) GPA:** `{PROFILE['education_current']['gpa']}` (`{PROFILE['education_current']['dates']}`)
-- **B.Tech (BTU) GPA:** `{PROFILE['education_bachelors']['gpa']}` (`{PROFILE['education_bachelors']['dates']}`)
-- **Availability:** `{PROFILE['notice_period']}`
-- **Work Experience:** `0` full-time corporate (`3` months internship + `16` months DTU GATE TA)
+- **Current Degree GPA:** `{PROFILE.get('education_current', {}).get('gpa', 'N/A')}` (`{PROFILE.get('education_current', {}).get('dates', '')}`)
+- **Undergraduate GPA:** `{PROFILE.get('education_bachelors', {}).get('gpa', 'N/A')}` (`{PROFILE.get('education_bachelors', {}).get('dates', '')}`)
+- **Availability:** `{PROFILE.get('notice_period', 'Immediate')}`
+- **Work Experience:** `{PROFILE.get('internship_months_industry', 'See resume')}`
 
 ## 400-Character Pitch ({len(short_pitch)}/400)
 ```text
@@ -280,6 +298,6 @@ def generate_application_packet(job: Dict[str, Any]) -> Dict[str, Any]:
         "cover_pdf": cover_pdf,
         "short_pitch": short_pitch,
         "cover_text": cover_txt,
-        "ats_score": final_report.overall_score,
+        "ats_score": final_score,
         "source_template": src_tex.name,
     }

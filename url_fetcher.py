@@ -12,7 +12,10 @@ from dataclasses import dataclass
 from typing import Optional
 from urllib.parse import urljoin, urlparse
 
-from job_copilot.guard import GuardResult, sanitize_posting
+try:
+    from job_copilot.guard import GuardResult, sanitize_posting
+except ImportError:
+    from guard import GuardResult, sanitize_posting
 
 USER_AGENT = "Mozilla/5.0 (compatible; AnkitJobCopilot/1.0)"
 MAX_BYTES = 4 * 1024 * 1024

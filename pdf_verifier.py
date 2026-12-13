@@ -9,12 +9,18 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import List, Optional
 
-from job_copilot.profile import PROFILE, WORKSPACE_DIR
+try:
+    from job_copilot.profile import PROFILE, WORKSPACE_DIR
+except ImportError:
+    from profile import PROFILE, WORKSPACE_DIR
 
 if str(WORKSPACE_DIR) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_DIR))
 
-import ats_resume_engine as ats  # noqa: E402
+try:
+    import ats_resume_engine as ats  # noqa: E402
+except ImportError:
+    ats = None
 
 
 @dataclass
@@ -115,9 +121,18 @@ def verify_compiled_pdf(pdf_path: pathlib.Path, expected_pages: int = 1, jd_text
 
     jd_pct: Optional[float] = None
     if jd_text:
-        matched, bank, missing = ats.analyze_jd_keywords(jd_text, raw_text)
-        total = len(matched) + len(bank) + len(missing)
-        jd_pct = round(100.0 * len(matched) / total, 1) if total else 100.0
+        if ats is not None:
+            matched, bank, missing = ats.analyze_jd_keywords(jd_text, raw_text)
+            total = len(matched) + len(bank) + len(missing)
+            jd_pct = round(100.0 * len(matched) / total, 1) if total else 100.0
+        else:
+            kws = {w for w in re.findall(r"[a-zA-Z][a-zA-Z0-9+#.-]{2,}", jd_text.lower()) if w in {
+                "python", "fastapi", "pytorch", "tensorflow", "llm", "rag", "langgraph", "langchain",
+                "docker", "kubernetes", "aws", "gcp", "azure", "sql", "postgresql", "react", "typescript",
+                "mlops", "opencv", "transformers", "scikit-learn", "terraform", "git",
+            }}
+            matched = [k for k in kws if k in low]
+            jd_pct = round(100.0 * len(matched) / len(kws), 1) if kws else 100.0
 
     return PdfVerificationReport(
         pdf_path=str(pdf_path),
