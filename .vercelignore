@@ -1,4 +1,5 @@
-# Exclude Python CLI scripts and local state from Vercel (serves index.html + styles.css + api/tailor.js)
+# Exclude Python CLI scripts, README media assets, and local state from Vercel
+assets/
 *.py
 __pycache__/
 *.pyc

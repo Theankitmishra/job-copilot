@@ -1,49 +1,115 @@
-# Job Command Center — Multi-Model Open-Source Job Copilot
+# Job Command Center
 
-An automated job discovery, zero-fabrication resume router, and application packet generator with an Awwwards-inspired editorial dashboard.
+**Model-agnostic automated job search, zero-fabrication resume router, and Awwwards-inspired editorial cockpit.**
 
-Unlike Claude-only job search tools, **Job Command Center is model- and provider-agnostic** — bring **any** open-weight or proprietary model (or run 100% free with zero API keys):
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-jobcopilot--alpha.vercel.app-E8092B?style=for-the-badge)](https://jobcopilot-alpha.vercel.app)
+[![Models](https://img.shields.io/badge/AI%20Engines-Groq%20%7C%20Qwen%20%7C%20Ollama%20%7C%20Gemini%20%7C%20OpenAI%20%7C%20Claude-F7E363?style=for-the-badge&labelColor=09090B)](https://jobcopilot-alpha.vercel.app)
+[![Zero Key Mode](https://img.shields.io/badge/Offline%20Mode-Zero%20API%20Key%20Required-5EFF88?style=for-the-badge&labelColor=09090B)](#supported-ai-providers--open-models)
 
-| Provider | Default Model | Notes |
-| --- | --- | --- |
-| **Built-in Heuristic Engine** | `heuristic-v1` | Zero API key, offline, instant |
-| **Groq** (Open Weights) | `llama-3.3-70b-versatile` | Fast open-model inference + free tier |
-| **OpenRouter** (Open Weights) | `qwen/qwen-2.5-72b-instruct` | Qwen 2.5, Llama 3.3, DeepSeek, Mistral |
-| **Ollama** (Local Open Weights) | `qwen2.5:7b` / `llama3.1:8b` | 100% private local GPU/CPU |
-| **Google Gemini** | `gemini-2.5-flash` | Native Gemini REST adapter |
-| **OpenAI / Custom Compatible** | `gpt-4o-mini` | Any `/v1/chat/completions` base URL |
-| **Anthropic Claude** | `claude-sonnet-4-20250514` | Native Messages API support |
+Unlike Claude-only job copilot scripts, **Job Command Center lets anyone plug in their own resume, API keys, and any open-weight or proprietary model** — or run 100% locally with zero API keys.
 
 ---
 
-## Quick Start for Any User (GitHub / Local)
+## Interactive Walkthrough
 
-1. **Create your own profile config:**
-   ```bash
-   python3 -m job_copilot.cli init
-   ```
-   Edit `profile_config.json` (ignored by git) with your name, contact info, education, verified projects, and preferred LLM settings — **or configure everything directly inside the web UI via the `⚙ Setup` button** (uploads `.txt`/`.md`/`.tex` resumes right in the browser and stores API keys strictly in `localStorage`).
+> **Watch it in action:** Hero Spotlight Deck, scroll-triggered editorial feed, **`⚙ Setup`** (BYOK Resume + 8 AI providers), **`✨ Tailor JD`**, and **Noir / Crimson / Studio** live theme switching.
 
-2. **Fetch live jobs & build your dashboard:**
-   ```bash
-   python3 -m job_copilot.cli top10 --refresh
-   ```
+![Job Command Center Walkthrough](assets/demo_walkthrough.gif)
 
-3. **Add any manual job URL or JD:**
-   ```bash
-   python3 -m job_copilot.cli add --title "AI Engineer" --company "Acme" --url "https://..." --jd-file jd.txt
-   ```
+* **Try the live web app:** [https://jobcopilot-alpha.vercel.app](https://jobcopilot-alpha.vercel.app)
+* **Download / watch full 1280×800 MP4 video:** [assets/demo_walkthrough.mp4](assets/demo_walkthrough.mp4)
 
 ---
 
-## Deploying Standalone to Vercel (From This Folder Only)
+## Architecture Overview
 
-This folder (`job_copilot/`) includes `index.html`, `styles.css`, `vercel.json`, and `api/tailor.js`.
-
-```bash
-cd job_copilot
-npx vercel --prod
+```mermaid
+flowchart LR
+    A["Public ATS Boards\n(Greenhouse · Lever · Ashby · Remotive)\n+ Manual JD URL / Paste"] --> B["Prompt-Injection & SSRF Guard\n(guard.py · url_fetcher.py)"]
+    B --> C["Fit Evaluator & Track Router\n(Proximity · Knockouts · 100/100 CV)"]
+    C --> D{"AI Engine Choice\n(BYOK / Local / Cloud)"}
+    D -->|"Zero Key"| E["Built-in Heuristic Engine"]
+    D -->|"Open Weights"| F["Groq (Llama 3.3) · OpenRouter (Qwen 2.5) · Ollama Local"]
+    D -->|"Proprietary / Custom"| G["Gemini · OpenAI · Claude · Custom URL"]
+    E & F & G --> H["Editorial Dashboard UI\n(Noir / Crimson / Studio + Auto-Hide Checkpoints)"]
 ```
 
-- When deploying on Vercel, visitors can click **`⚙ Setup`** in the top navbar to enter their own resume text, choose any AI provider (`Groq / Llama 3.3`, `OpenRouter / Qwen 2.5`, `Gemini`, `OpenAI`, `Claude`, `Ollama`, or `Custom`), and paste their own API key (`BYOK` — saved only in browser `localStorage`).
-- Optionally set server-side defaults in Vercel Environment Variables (`LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`).
+---
+
+## How to Run (Choose Your Path)
+
+### Path A — Use Live in Your Browser (30 Seconds, Zero Install)
+1. Open **[https://jobcopilot-alpha.vercel.app](https://jobcopilot-alpha.vercel.app)**.
+2. Click **`⚙ Setup`** in the top bar:
+   * Paste your own **Name, Email, GitHub, LinkedIn, Portfolio**, and **Resume Text** (or click **Import File** to load `.txt` / `.md` / `.tex`).
+   * Choose your **AI Provider** (Built-in Heuristic Engine, Groq, OpenRouter, Ollama, Gemini, OpenAI, Claude, or Custom) and paste your API key (*stored strictly in browser `localStorage`*).
+3. Click **`✨ Tailor JD`** to score any job description and generate a **400-character hiring pitch** + **tailored cover letter**.
+4. Click **`Apply ↗`** or **`✓ Done`** on any card to automatically hide finished applications from your daily queue (with 1-click Undo).
+
+---
+
+### Path B — Run Locally for Automated Daily Scraping & LaTeX/PDF Packets
+
+1. **Clone & initialize your private config (git-ignored):**
+   ```bash
+   git clone git@github.com:Theankitmishra/job-copilot.git
+   cd job-copilot
+   python3 -m cli init   # or from repo parent: python3 -m job_copilot.cli init
+   ```
+   Edit the generated `profile_config.json` with your details, projects, and optional LLM settings (`.gitignore` prevents committing `profile_config.json`, `.env`, `jobs_db.json`, or `dashboard.html`).
+
+2. **Optional — Install PDF verification support (`pymupdf`):**
+   ```bash
+   pip install -r requirements-local.txt
+   ```
+
+3. **Fetch fresh roles, score matches & generate packets:**
+   ```bash
+   # Pull latest jobs, prioritize your location/skills, and generate dashboard.html
+   python3 -m job_copilot.cli top10 --refresh
+
+   # Or add any single job posting manually
+   python3 -m job_copilot.cli add \
+     --title "AI Engineer" \
+     --company "Acme AI" \
+     --url "https://example.com/jobs/1" \
+     --jd-file jd.txt
+   ```
+
+4. **Open your personal `dashboard.html`** locally — all links in the sticky `[CREDENTIALS]` dock and tailored cover letters use your local `profile_config.json`.
+
+---
+
+### Path C — Deploy Your Own Copy to Vercel
+1. Fork this repository (`Theankitmishra/job-copilot`) or run inside the folder:
+   ```bash
+   npx vercel --prod
+   ```
+2. Optional server environment variables (if you want pre-configured AI on your Vercel URL instead of visitor BYOK):
+   ```env
+   LLM_PROVIDER=groq
+   LLM_MODEL=llama-3.3-70b-versatile
+   LLM_API_KEY=your_key_here
+   ```
+
+---
+
+## Supported AI Providers & Open Models
+
+| Provider | Default Model | Auth Required | Where It Runs |
+| --- | --- | --- | --- |
+| **Built-in Heuristic Engine** | `heuristic-v1` | **None** | Browser & CLI offline |
+| **Groq** (Open Weights) | `llama-3.3-70b-versatile` | `GROQ_API_KEY` | Browser / `/api/tailor` / CLI |
+| **OpenRouter** (Open Weights) | `qwen/qwen-2.5-72b-instruct` | `OPENROUTER_API_KEY` | Browser / `/api/tailor` / CLI |
+| **Ollama** (Local Open Weights) | `qwen2.5:7b` / `llama3.1:8b` | **None** | Local machine (`localhost:11434`) |
+| **Google Gemini** | `gemini-2.5-flash` | `GEMINI_API_KEY` | Browser / `/api/tailor` / CLI |
+| **OpenAI** | `gpt-4o-mini` | `OPENAI_API_KEY` | Browser / `/api/tailor` / CLI |
+| **Anthropic Claude** | `claude-sonnet-4-20250514` | `ANTHROPIC_API_KEY` | Browser / `/api/tailor` / CLI |
+| **Custom Endpoint** | *Any model ID* | Optional Bearer token | Browser / `/api/tailor` / CLI |
+
+---
+
+## Keyboard Shortcuts & UI Features
+* **`⌘K` / `Ctrl + K`**: Instant Command Palette across all roles, companies, and locations.
+* **Three Live Themes**: Toggle **`Noir`** (`#070709` + `#E8092B`), **`Crimson`** (`#240408`), and **`Studio`** (`#EEECE6`) from the navbar.
+* **Three Feed Densities**: Switch between **Editorial** (staggered magazine grid), **Compact**, and **Table** views.
