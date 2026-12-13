@@ -17,7 +17,7 @@ Unlike Claude-only job copilot scripts, **Job Command Center lets anyone plug in
 ![Job Command Center Walkthrough](assets/demo_walkthrough.gif)
 
 * **Try the live web app:** [https://jobcopilot-alpha.vercel.app](https://jobcopilot-alpha.vercel.app)
-* **Full 4K UHD Walkthrough Video (`3840×2400` · 24fps MP4):** [assets/demo_walkthrough_4k.mp4](assets/demo_walkthrough_4k.mp4)
+* **Full 4K UHD Walkthrough Video (`3840×2400` · 60fps MP4):** [assets/demo_walkthrough_4k.mp4](assets/demo_walkthrough_4k.mp4)
 * **4K Hero Capture:** [assets/hero_preview_4k.png](assets/hero_preview_4k.png)
 
 ---
