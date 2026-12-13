@@ -1,0 +1,14 @@
+# Exclude Python CLI scripts and local state from Vercel (serves index.html + styles.css + api/tailor.js)
+*.py
+__pycache__/
+*.pyc
+requirements-local.txt
+requirements*.txt
+.env
+.env*
+profile_config.json
+jobs_db.json
+dashboard.html
+packets/
+.git/
+.DS_Store
