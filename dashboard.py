@@ -124,8 +124,11 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         <select class="f-select" id="locFilter" onchange="render()">
           <option value="ALL">All Locations</option>
           <option value="NCR">Delhi NCR (Gurgaon / Noida / Delhi)</option>
+          <option value="BLR">Bengaluru / Karnataka</option>
+          <option value="SOUTH_WEST">Hyderabad / Pune / Mumbai / Chennai</option>
           <option value="INDIA">All India</option>
-          <option value="REMOTE">Remote</option>
+          <option value="REMOTE">Remote / Global</option>
+          <option value="INTL">US / UK / Europe / International</option>
         </select>
         <select class="f-select" id="trackFilter" onchange="render()">
           <option value="ALL">All Tracks</option>
@@ -834,8 +837,11 @@ function matchesLoc(j, locVal) {
   if (locVal === 'ALL') return true;
   const l = (j.location || '').toLowerCase();
   if (locVal === 'NCR') return /delhi|gurgaon|gurugram|noida|ncr|faridabad/.test(l);
-  if (locVal === 'INDIA') return /india|delhi|gurgaon|gurugram|noida|bengaluru|bangalore|hyderabad|pune|mumbai/.test(l);
+  if (locVal === 'BLR') return /bengaluru|bangalore|karnataka/.test(l);
+  if (locVal === 'SOUTH_WEST') return /hyderabad|pune|mumbai|chennai/.test(l);
+  if (locVal === 'INDIA') return /india|delhi|gurgaon|gurugram|noida|bengaluru|bangalore|hyderabad|pune|mumbai|chennai/.test(l);
   if (locVal === 'REMOTE') return /remote|worldwide|anywhere|global/.test(l);
+  if (locVal === 'INTL') return /us\b|usa|united states|uk\b|london|europe|berlin|canada|singapore|global|worldwide/.test(l);
   return true;
 }
 
@@ -1113,6 +1119,56 @@ def render_public_index(index_path: pathlib.Path = INDEX_PATH) -> pathlib.Path:
             "guard_warnings": [],
             "short_pitch": "Demo MLOps pitch — run python3 -m job_copilot.cli top10 --refresh locally to populate live jobs into dashboard.html.",
             "cover_letter": "Configure your profile and model provider in Setup (⚙) to personalize every role.",
+            "packet_dir": "",
+        },
+        {
+            "job_id": "demo_ds_03",
+            "slug": "demo_ds_engineer",
+            "source": "demo",
+            "title": "Data Scientist — ML & Analytics (Demo Role)",
+            "company": "QuantGrid Analytics",
+            "location": "Hyderabad / Pune, India",
+            "salary": "",
+            "apply_url": "https://example.com/jobs/data-scientist",
+            "status": "NEW",
+            "fit_score": 84,
+            "verdict": "APPLY_NOW",
+            "track": "data_scientist",
+            "ats_score": 100,
+            "jd_match_pct": 82.0,
+            "recommended_tex": "resume_ds_ml_masters.tex",
+            "matched_skills": ["Python", "SQL", "PyTorch", "XGBoost", "K-Means"],
+            "missing_skills": [],
+            "knockouts": [],
+            "green_flags": ["India Hub"],
+            "guard_warnings": [],
+            "short_pitch": "Demo Data Science pitch — filter by Hyderabad / Pune / Mumbai or customize via ⚙ Setup.",
+            "cover_letter": "Demo Data Scientist cover letter template.",
+            "packet_dir": "",
+        },
+        {
+            "job_id": "demo_sec_04",
+            "slug": "demo_agentic_sec",
+            "source": "demo",
+            "title": "AI Agent Security Engineer (Demo Role)",
+            "company": "Sentinel Mesh",
+            "location": "Remote · Global (India / US / EU)",
+            "salary": "",
+            "apply_url": "https://example.com/jobs/agentic-security",
+            "status": "NEW",
+            "fit_score": 88,
+            "verdict": "APPLY_NOW",
+            "track": "agentic_security",
+            "ats_score": 100,
+            "jd_match_pct": 87.0,
+            "recommended_tex": "resume_agentic_security.tex",
+            "matched_skills": ["Python", "MCP", "FastAPI", "AST", "Docker"],
+            "missing_skills": [],
+            "knockouts": [],
+            "green_flags": ["Remote Accessible"],
+            "guard_warnings": [],
+            "short_pitch": "Demo Agentic Security pitch — filter by Remote / International or test live AI rewriting.",
+            "cover_letter": "Demo Agentic Security cover letter template.",
             "packet_dir": "",
         },
     ]

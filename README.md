@@ -17,7 +17,25 @@ Unlike Claude-only job copilot scripts, **Job Command Center lets anyone plug in
 ![Job Command Center Walkthrough](assets/demo_walkthrough.gif)
 
 * **Try the live web app:** [https://jobcopilot-alpha.vercel.app](https://jobcopilot-alpha.vercel.app)
-* **Download / watch full 1280×800 MP4 video:** [assets/demo_walkthrough.mp4](assets/demo_walkthrough.mp4)
+* **Full 4K UHD Walkthrough Video (`3840×2400` · 24fps MP4):** [assets/demo_walkthrough_4k.mp4](assets/demo_walkthrough_4k.mp4)
+* **4K Hero Capture:** [assets/hero_preview_4k.png](assets/hero_preview_4k.png)
+
+---
+
+## Three Live Awwwards Themes (Zero Cyan)
+
+Toggle between **`Noir`** (Carlos Sainz dark telemetry), **`Crimson`** (oxblood editorial), and **`Studio`** (Premotio warm plaster) right from the top navigation pill:
+
+![Three Live Awwwards Themes — Noir, Crimson, Studio](assets/themes_gallery_4k.png)
+
+---
+
+## Multi-Location Choices & Filtering
+
+Both the live dashboard UI and the local evaluation engine support filtering across multiple cities and regions:
+
+* **Dashboard Location Filter Dropdown:** `All Locations`, `Delhi NCR (Gurgaon / Noida / Delhi)`, `Bengaluru / Karnataka`, `Hyderabad / Pune / Mumbai / Chennai`, `All India`, `Remote / Global`, and `US / UK / Europe / International`.
+* **Local Scraper & Proximity Scoring (`scraper.py` · `evaluator.py`):** Pulls live roles from Greenhouse, Lever, Ashby, and Remotive across Delhi NCR (`+18` priority boost), Indian tech hubs (`+13`), and Global Remote (`+8`) while filtering out unrelated onsite restrictions automatically.
 
 ---
 
